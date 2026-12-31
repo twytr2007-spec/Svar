@@ -1,30 +1,65 @@
-name: Build IPA
-on: [push, workflow_dispatch]
+name: Build FilzaJailed27 IPA
+
+on:
+  push:
+    branches: [ main ]
+  workflow_dispatch:
+
 jobs:
-  build:
-    runs-on: macos-15
+  build-ipa:
+    runs-on: macos-15-intel
+
     steps:
-    - uses: actions/checkout@v4
+      - name: Checkout
+        uses: actions/checkout@v4
 
-    - name: Build with xcodebuild
-      run: |
-        xcodebuild -project TerminusScanner.xcodeproj \
-          -scheme TerminusScanner \
-          -configuration Release \
-          -sdk iphoneos \
-          -derivedDataPath build \
-          CODE_SIGNING_ALLOWED=NO \
-          CODE_SIGNING_REQUIRED=NO \
-          CODE_SIGN_IDENTITY="" \
-          build
+      - name: Setup Theos
+        uses: waruhachi/theos-action@v2.6.6
+        with:
+          theos-src: 'theos/theos'
+          theos-branch: 'master'
+          sdks-src: 'theos/sdks'
+          sdks-branch: 'master'
 
-    - name: Package IPA
-      run: |
-        mkdir -p Payload
-        cp -R build/Build/Products/Release-iphoneos/TerminusScanner.app Payload/
-        zip -r TerminusScanner.ipa Payload
+      - name: Build Tweak
+        run: |
+          make clean package FINALPACKAGE=1
 
-    - uses: actions/upload-artifact@v4
-      with:
-        name: TerminusScanner-IPA
-        path: TerminusScanner.ipa
+      - name: Locate built dylib
+        id: find_dylib
+        run: |
+          DYLIB=$(find .theos/obj -name "FilzaApplySandboxExt.dylib" | head -n 1)
+          echo "dylib_path=$DYLIB" >> $GITHUB_OUTPUT
+
+      - name: Download base Filza IPA
+        run: |
+          curl -L -o base_filza.ipa "https://github.com/0xjohnnydev/FilzaSlop/releases/download/v1.2.0/FilzaSlop-v1.2.0-unsigned.ipa"
+
+      - name: Inject dylib into IPA
+        run: |
+          unzip -q base_filza.ipa -d ipa_extracted
+          APP_PATH=$(find ipa_extracted/Payload -name "*.app" -type d | head -n 1)
+          cp "${{ steps.find_dylib.outputs.dylib_path }}" "$APP_PATH/"
+
+          # بناء أداة insert_dylib من المصدر
+          git clone https://github.com/tyilo/insert_dylib.git /tmp/insert_dylib
+          xcodebuild -project /tmp/insert_dylib/insert_dylib.xcodeproj \
+            -scheme insert_dylib \
+            -configuration Release \
+            -derivedDataPath /tmp/insert_dylib/build \
+            CODE_SIGNING_ALLOWED=NO \
+            build
+          INSERT_DYLIB=$(find /tmp/insert_dylib/build -name "insert_dylib" -type f | head -n 1)
+
+          BINARY_NAME=$(defaults read "$APP_PATH/Info" CFBundleExecutable)
+          "$INSERT_DYLIB" --inplace --strip-codesig "@executable_path/FilzaApplySandboxExt.dylib" "$APP_PATH/$BINARY_NAME"
+
+          cd ipa_extracted
+          zip -qr ../FilzaJailed27-unsigned.ipa Payload
+          cd ..
+
+      - name: Upload IPA
+        uses: actions/upload-artifact@v4
+        with:
+          name: FilzaJailed27-unsigned-IPA
+          path: FilzaJailed27-unsigned.ipa
