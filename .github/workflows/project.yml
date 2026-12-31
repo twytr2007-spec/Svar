@@ -3,14 +3,14 @@ options:
   bundleIdPrefix: com.revealer
   deploymentTarget:
     iOS: "15.0"
+    # تحديد معمارية arm64e المطلوبة لكود Terminus
+    architectures: arm64e
 
 targets:
   YourApp:
     type: application
     platform: iOS
-
     sources:
-      # ملفات التطبيق الأساسية
       - path: main.m
       - path: AppDelegate.h
       - path: AppDelegate.m
@@ -18,8 +18,6 @@ targets:
       - path: RootViewController.m
       - path: TerminusBridge.h
       - path: TerminusBridge.m
-
-      # ملفات ثغرة Terminus (kaslr + krw) من مستودعك مباشرة
       - path: TerminusScanner/Terminus/sources
         includes:
           - "**/*.c"
@@ -49,6 +47,12 @@ targets:
         CLANG_ENABLE_OBJC_ARC: YES
         CLANG_CXX_LANGUAGE_STANDARD: "gnu++17"
         OTHER_LDFLAGS: "-ObjC"
+        
+        # --- الإعدادات الأساسية لحل المشكلة ---
+        CLANG_ENABLE_EXPLICIT_MODULES: NO   # تعطيل الوحدات الصريحة
+        USE_HEADERMAP: NO                   # تعطيل خرائط الترويسات لتجنب التعارض
+        CLANG_ENABLE_MODULES: NO            # تعطيل دعم الوحدات في Clang
+
         HEADER_SEARCH_PATHS:
           - "$(SRCROOT)/TerminusScanner/Terminus/sources"
           - "$(SRCROOT)/TerminusScanner/Terminus/sources/**"
