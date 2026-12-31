@@ -1,17 +1,56 @@
-name: Build Unsigned IPA
+name: Build IPA
 
 on: [push, workflow_dispatch]
 
 jobs:
   build:
-    # استخدام runner حديث ومستقر
     runs-on: macos-15
 
     steps:
-      - uses: actions/checkout@v4
+      - name: Checkout
+        uses: actions/checkout@v4
 
-      - name: Show Xcode Version
-        run: xcodebuild -version
+      - name: Clone Terminus Exploit
+        run: |
+          git clone --depth 1 https://github.com/Revealer-team/Terminus.git Sources/Terminus || true
+
+      - name: Generate Xcode Project automatically
+        run: |
+          brew install xcodegen
+          cat << 'EOF' > project.yml
+          name: YourApp
+          options:
+            bundleIdPrefix: com.revealer
+            deploymentTarget:
+              iOS: "15.0"
+          targets:
+            YourApp:
+              type: application
+              platform: iOS
+              sources:
+                - path: .
+                  excludes:
+                    - ".github/**"
+                    - "build/**"
+                    - "Payload/**"
+              settings:
+                base:
+                  PRODUCT_BUNDLE_IDENTIFIER: com.revealer.terminusscanner
+                  INFOPLIST_FILE: Info.plist
+                  CODE_SIGNING_ALLOWED: NO
+                  CODE_SIGNING_REQUIRED: NO
+                  CODE_SIGN_IDENTITY: ""
+                  CLANG_ENABLE_OBJC_ARC: YES
+                  HEADER_SEARCH_PATHS: "$(SRCROOT)/Sources/Terminus"
+              dependencies:
+                - sdk: UIKit.framework
+                - sdk: Foundation.framework
+                - sdk: CoreFoundation.framework
+                - sdk: Security.framework
+                - sdk: IOKit.framework
+                - sdk: libz.tbd
+          EOF
+          xcodegen generate
 
       - name: Build Archive (Unsigned)
         run: |
