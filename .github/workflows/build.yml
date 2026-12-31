@@ -4,18 +4,16 @@ on: [push, workflow_dispatch]
 
 jobs:
   build:
-    # استخدام runner يحتوي على Xcode مثبت مسبقاً
-    runs-on: macos-14
+    # استخدام runner حديث ومستقر
+    runs-on: macos-15
 
     steps:
       - uses: actions/checkout@v4
 
-      # (اختياري) التحقق من إصدار Xcode المتاح
       - name: Show Xcode Version
         run: xcodebuild -version
 
-      # بناء المشروع (unsigned) - تم دمج أوامر البناء هنا
-      - name: Build Archive
+      - name: Build Archive (Unsigned)
         run: |
           xcodebuild -project YourApp.xcodeproj \
             -scheme YourApp \
@@ -27,14 +25,12 @@ jobs:
             CODE_SIGNING_REQUIRED=NO \
             CODE_SIGNING_ALLOWED=NO
 
-      # تجميع الملفات في حزمة IPA
       - name: Package IPA
         run: |
           mkdir -p Payload
           cp -r build/YourApp.xcarchive/Products/Applications/YourApp.app Payload/
           zip -r YourApp.ipa Payload
 
-      # رفع ملف IPA الناتج
       - name: Upload IPA
         uses: actions/upload-artifact@v4
         with:
