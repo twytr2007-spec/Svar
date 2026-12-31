@@ -1,0 +1,34 @@
+name: YourApp
+options:
+  bundleIdPrefix: com.revealer
+  deploymentTarget:
+    iOS: "15.0"
+
+targets:
+  YourApp:
+    type: application
+    platform: iOS
+    sources:
+      - path: .
+        excludes:
+          - ".github/**"
+          - "build/**"
+          - "Payload/**"
+          - "*.ipa"
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: com.revealer.terminusscanner
+        INFOPLIST_FILE: Info.plist
+        CODE_SIGNING_ALLOWED: NO
+        CODE_SIGNING_REQUIRED: NO
+        CODE_SIGN_IDENTITY: ""
+        CLANG_ENABLE_OBJC_ARC: YES
+        CLANG_CXX_LANGUAGE_STANDARD: "gnu++17"
+        HEADER_SEARCH_PATHS: "$(SRCROOT)/Sources/Terminus"
+    dependencies:
+      - sdk: UIKit.framework
+      - sdk: Foundation.framework
+      - sdk: CoreFoundation.framework
+      - sdk: Security.framework
+      - sdk: IOKit.framework
+      - sdk: libz.tbd
