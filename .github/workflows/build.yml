@@ -17,7 +17,7 @@ jobs:
               mv ".github/workflows/$f" "./$f"
             fi
           done
-          rm -rf TerminusScanner Terminus
+          # لا تحذف TerminusScanner أو Terminus
 
       - name: Clone Terminus Code Only (Flatten Headers)
         run: |
@@ -25,13 +25,13 @@ jobs:
           git clone --depth 1 https://github.com/Revealer-team/Terminus.git /tmp/Terminus
           mkdir -p Sources/Terminus
 
-          # نسخ جميع ملفات الكود مع الحفاظ على المسارات
+          # نسخ جميع ملفات الكود المصدري مع الحفاظ على المسارات
           cd /tmp/Terminus
           find . -type f \( -name "*.c" -o -name "*.m" -o -name "*.cpp" -o -name "*.mm" \) \
             ! -name "main.c" ! -name "main.m" ! -name "main.cpp" ! -name "main.mm" \
             -exec rsync -R {} "$GITHUB_WORKSPACE/Sources/Terminus/" \;
 
-          # نسخ جميع ملفات الرؤوس إلى المجلد الرئيسي (هذا هو الإصلاح الأساسي)
+          # نسخ جميع ملفات الرؤوس (Headers) إلى المجلد الرئيسي
           find . -type f -name "*.h" -exec cp {} "$GITHUB_WORKSPACE/Sources/Terminus/" \;
 
           ls -R "$GITHUB_WORKSPACE/Sources/Terminus" | head -n 50
