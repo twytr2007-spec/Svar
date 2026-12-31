@@ -19,15 +19,21 @@ jobs:
           done
           rm -rf TerminusScanner Terminus
 
-      - name: Clone Terminus Code Only
+      - name: Clone Terminus Code Only (Flatten Headers)
         run: |
           rm -rf Sources/Terminus
           git clone --depth 1 https://github.com/Revealer-team/Terminus.git /tmp/Terminus
           mkdir -p Sources/Terminus
+
+          # نسخ جميع ملفات الكود مع الحفاظ على المسارات
           cd /tmp/Terminus
-          find . -type f \( -name "*.c" -o -name "*.m" -o -name "*.cpp" -o -name "*.mm" -o -name "*.h" -o -name "*.hpp" \) \
+          find . -type f \( -name "*.c" -o -name "*.m" -o -name "*.cpp" -o -name "*.mm" \) \
             ! -name "main.c" ! -name "main.m" ! -name "main.cpp" ! -name "main.mm" \
             -exec rsync -R {} "$GITHUB_WORKSPACE/Sources/Terminus/" \;
+
+          # نسخ جميع ملفات الرؤوس إلى المجلد الرئيسي (هذا هو الإصلاح الأساسي)
+          find . -type f -name "*.h" -exec cp {} "$GITHUB_WORKSPACE/Sources/Terminus/" \;
+
           ls -R "$GITHUB_WORKSPACE/Sources/Terminus" | head -n 50
 
       - name: Install XcodeGen
