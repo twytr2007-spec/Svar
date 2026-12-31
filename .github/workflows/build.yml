@@ -10,47 +10,31 @@ jobs:
       - name: Checkout
         uses: actions/checkout@v4
 
-      - name: Clone Terminus Exploit
+      - name: Move Files to Root Automatically
         run: |
-          git clone --depth 1 https://github.com/Revealer-team/Terminus.git Sources/Terminus || true
+          for f in project.yml Info.plist main.m AppDelegate.h AppDelegate.m RootViewController.h RootViewController.m TerminusBridge.h TerminusBridge.m; do
+            if [ -f ".github/workflows/$f" ]; then
+              mv ".github/workflows/$f" "./$f"
+            fi
+          done
+          rm -rf TerminusScanner Terminus
 
-      - name: Generate Xcode Project automatically
+      - name: Clone Terminus Code Only
         run: |
-          brew install xcodegen
-          cat << 'EOF' > project.yml
-          name: YourApp
-          options:
-            bundleIdPrefix: com.revealer
-            deploymentTarget:
-              iOS: "15.0"
-          targets:
-            YourApp:
-              type: application
-              platform: iOS
-              sources:
-                - path: .
-                  excludes:
-                    - ".github/**"
-                    - "build/**"
-                    - "Payload/**"
-              settings:
-                base:
-                  PRODUCT_BUNDLE_IDENTIFIER: com.revealer.terminusscanner
-                  INFOPLIST_FILE: Info.plist
-                  CODE_SIGNING_ALLOWED: NO
-                  CODE_SIGNING_REQUIRED: NO
-                  CODE_SIGN_IDENTITY: ""
-                  CLANG_ENABLE_OBJC_ARC: YES
-                  HEADER_SEARCH_PATHS: "$(SRCROOT)/Sources/Terminus"
-              dependencies:
-                - sdk: UIKit.framework
-                - sdk: Foundation.framework
-                - sdk: CoreFoundation.framework
-                - sdk: Security.framework
-                - sdk: IOKit.framework
-                - sdk: libz.tbd
-          EOF
-          xcodegen generate
+          rm -rf Sources/Terminus
+          git clone --depth 1 https://github.com/Revealer-team/Terminus.git /tmp/Terminus
+          mkdir -p Sources/Terminus
+          cd /tmp/Terminus
+          find . -type f \( -name "*.c" -o -name "*.m" -o -name "*.cpp" -o -name "*.mm" -o -name "*.h" -o -name "*.hpp" \) \
+            ! -name "main.c" ! -name "main.m" ! -name "main.cpp" ! -name "main.mm" \
+            -exec rsync -R {} "$GITHUB_WORKSPACE/Sources/Terminus/" \;
+          ls -R "$GITHUB_WORKSPACE/Sources/Terminus" | head -n 50
+
+      - name: Install XcodeGen
+        run: brew install xcodegen
+
+      - name: Generate Xcode Project
+        run: xcodegen generate
 
       - name: Build Archive (Unsigned)
         run: |
@@ -67,11 +51,11 @@ jobs:
       - name: Package IPA
         run: |
           mkdir -p Payload
-          cp -r build/YourApp.xcarchive/Products/Applications/YourApp.app Payload/
+          cp -R build/YourApp.xcarchive/Products/Applications/YourApp.app Payload/
           zip -r YourApp.ipa Payload
 
       - name: Upload IPA
         uses: actions/upload-artifact@v4
         with:
-          name: unsigned-ipa
+          name: YourApp-IPA
           path: YourApp.ipa
