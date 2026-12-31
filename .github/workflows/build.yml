@@ -7,19 +7,31 @@ on:
 
 jobs:
   build-ipa:
-    runs-on: macos-15-intel
+    runs-on: macos-15
 
     steps:
       - name: Checkout
         uses: actions/checkout@v4
 
-      - name: Setup Theos
-        uses: waruhachi/theos-action@v2.6.6
-        with:
-          theos-src: 'theos/theos'
-          theos-branch: 'master'
-          sdks-src: 'theos/sdks'
-          sdks-branch: 'master'
+      - name: Install Xcode 15.4
+        run: |
+          brew uninstall xcodes || true
+          brew install xcodesorg/made/xcodes
+          sudo xcodes install 15.4 --select
+          sudo xcode-select -s /Applications/Xcode_15.4.app
+          sudo xcodebuild -runFirstLaunch
+
+      - name: Verify Xcode version
+        run: xcodebuild -version
+
+      - name: Setup Theos (Manual)
+        run: |
+          export THEOS=$HOME/theos
+          git clone --recursive https://github.com/theos/theos.git $THEOS
+          mkdir -p $THEOS/sdks
+          curl -L https://github.com/theos/sdks/releases/latest/download/iPhoneOS.sdk.tar.gz | tar -xz -C $THEOS/sdks/
+          echo "THEOS=$THEOS" >> $GITHUB_ENV
+          echo "$THEOS/bin" >> $GITHUB_PATH
 
       - name: Build Tweak
         run: |
@@ -41,7 +53,6 @@ jobs:
           APP_PATH=$(find ipa_extracted/Payload -name "*.app" -type d | head -n 1)
           cp "${{ steps.find_dylib.outputs.dylib_path }}" "$APP_PATH/"
 
-          # بناء أداة insert_dylib من المصدر
           git clone https://github.com/tyilo/insert_dylib.git /tmp/insert_dylib
           xcodebuild -project /tmp/insert_dylib/insert_dylib.xcodeproj \
             -scheme insert_dylib \
