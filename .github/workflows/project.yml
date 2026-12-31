@@ -8,29 +8,59 @@ targets:
   YourApp:
     type: application
     platform: iOS
+
     sources:
-      - path: .
+      # ملفات التطبيق الأساسية
+      - path: main.m
+      - path: AppDelegate.h
+      - path: AppDelegate.m
+      - path: RootViewController.h
+      - path: RootViewController.m
+      - path: TerminusBridge.h
+      - path: TerminusBridge.m
+
+      # ملفات ثغرة Terminus (kaslr + krw) من مستودعك مباشرة
+      - path: TerminusScanner/Terminus/sources
+        includes:
+          - "**/*.c"
+          - "**/*.m"
+          - "**/*.mm"
+          - "**/*.cpp"
+          - "**/*.h"
+          - "**/*.hpp"
+          - "**/*.S"
+          - "**/*.s"
         excludes:
-          - ".github/**"
-          - "build/**"
-          - "Payload/**"
-          - "*.ipa"
-          - "Info.plist"          # استبعاد Info.plist الرئيسي
-          - "Sources/Terminus/**" # استبعاد مجلد Terminus بالكامل
+          - "**/main.c"
+          - "**/main.m"
+          - "**/main.cpp"
+          - "**/*.plist"
+          - "**/*.hwx"
+        compilerFlags: "-fno-objc-arc"
+
     settings:
       base:
         PRODUCT_BUNDLE_IDENTIFIER: com.revealer.terminusscanner
         INFOPLIST_FILE: Info.plist
+        GENERATE_INFOPLIST_FILE: NO
         CODE_SIGNING_ALLOWED: NO
         CODE_SIGNING_REQUIRED: NO
         CODE_SIGN_IDENTITY: ""
         CLANG_ENABLE_OBJC_ARC: YES
         CLANG_CXX_LANGUAGE_STANDARD: "gnu++17"
-        HEADER_SEARCH_PATHS: "$(SRCROOT)/Sources/Terminus"
+        OTHER_LDFLAGS: "-ObjC"
+        HEADER_SEARCH_PATHS:
+          - "$(SRCROOT)/TerminusScanner/Terminus/sources"
+          - "$(SRCROOT)/TerminusScanner/Terminus/sources/**"
+          - "$(SRCROOT)/TerminusScanner/Terminus/sources/kaslr"
+          - "$(SRCROOT)/TerminusScanner/Terminus/sources/krw"
+
     dependencies:
       - sdk: UIKit.framework
       - sdk: Foundation.framework
       - sdk: CoreFoundation.framework
       - sdk: Security.framework
       - sdk: IOKit.framework
+      - sdk: Metal.framework
+      - sdk: Accelerate.framework
       - sdk: libz.tbd
